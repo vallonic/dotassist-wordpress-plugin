@@ -1,0 +1,55 @@
+name: dotassist-wordpress-plugin-demo
+
+# WordPress + WooCommerce with this repo mounted as the plugin, for trying the
+# widget and the signed-in customer token locally. Started and filled by bin/setup.sh.
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: wordpress
+      MARIADB_ROOT_PASSWORD: root
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+
+  wordpress:
+    image: wordpress:php8.3-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${WP_PORT:-8088}:80"
+    environment: &wp-env
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+      ASSISTANT_APP_URL: ${ASSISTANT_APP_URL:-https://localhost}
+      # Points the plugin at the app the widget comes from (a local copy by default).
+      WORDPRESS_CONFIG_EXTRA: |
+        define( 'VALLONIC_ASSISTANT_APP_URL', getenv( 'ASSISTANT_APP_URL' ) );
+    volumes: &wp-volumes
+      - wp:/var/www/html
+      - ..:/var/www/html/wp-content/plugins/vallonic-assistant
+
+  # WP-CLI, run by bin/setup.sh and bin/wp. Same user id as Apache's www-data (33), so files
+  # it writes stay writable for WordPress.
+  cli:
+    image: wordpress:cli-php8.3
+    profiles: ["cli"]
+    user: "33:33"
+    depends_on:
+      - wordpress
+    environment:
+      <<: *wp-env
+      HOME: /tmp
+    volumes: *wp-volumes
+
+volumes:
+  db:
+  wp:

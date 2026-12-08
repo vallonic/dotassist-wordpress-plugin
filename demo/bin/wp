@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# WP-CLI against the demo site: bin/wp plugin list, bin/wp option get ...
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# WooCommerce's CLI commands need more than the default 128 MB of memory.
+exec docker compose run --rm -T cli php -d memory_limit=512M /usr/local/bin/wp "$@"

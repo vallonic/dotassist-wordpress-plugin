@@ -53,14 +53,26 @@ final class Widget {
 		$config = (array) apply_filters( 'vallonic_assistant_widget_config', Identity::widget_config() );
 		$global = Brand::CONFIG_GLOBAL;
 
-		wp_add_inline_script(
-			self::HANDLE,
-			sprintf(
-				'window.%1$s = Object.assign(window.%1$s || {}, %2$s);',
-				$global,
-				wp_json_encode( (object) $config )
-			),
-			'before'
+		$script = sprintf(
+			'window.%1$s = Object.assign(window.%1$s || {}, %2$s);',
+			$global,
+			wp_json_encode( (object) $config )
 		);
+
+		/*
+		 * The widget asks every site the same way: verassistConfig.identity.getToken() returns
+		 * a promise of a token, or null. Here it calls this site's own route with the nonce;
+		 * a site built by hand writes its own (see the identity demo repo).
+		 */
+		if ( isset( $config['identity']['url'] ) ) {
+			$script .= sprintf(
+				'(function(i){i.getToken=function(){return fetch(i.url,{credentials:"same-origin",headers:{"X-WP-Nonce":i.nonce}})'
+				. '.then(function(r){return r.ok?r.json():null}).then(function(d){return d&&d.token||null})'
+				. '["catch"](function(){return null})}})(window.%s.identity);',
+				$global
+			);
+		}
+
+		wp_add_inline_script( self::HANDLE, $script, 'before' );
 	}
 }
