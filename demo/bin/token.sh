@@ -9,5 +9,8 @@ bin/wp eval "
 if ( ! \$user ) { fwrite( STDERR, 'No user $LOGIN' . PHP_EOL ); exit( 1 ); }
 \$token = Vallonic\\Assistant\\Identity::token_for( \$user, time() );
 echo \$token, PHP_EOL, PHP_EOL;
-echo wp_json_encode( Vallonic\\Assistant\\Jwt::decode( \$token, Vallonic\\Assistant\\Settings::secret(), time() ), JSON_PRETTY_PRINT ), PHP_EOL;
+\$claims = Vallonic\\Assistant\\Settings::connection() !== null
+    ? Vallonic\\Assistant\\Jwt::decode_eddsa( \$token, sodium_crypto_sign_publickey_from_secretkey( Vallonic\\Assistant\\Settings::signing_key() ), time() )
+    : Vallonic\\Assistant\\Jwt::decode( \$token, Vallonic\\Assistant\\Settings::secret(), time() );
+echo wp_json_encode( \$claims, JSON_PRETTY_PRINT ), PHP_EOL;
 "
