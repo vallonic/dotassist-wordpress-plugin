@@ -4,7 +4,7 @@ WordPress plugin that puts the Assistant on a site, gives the Assistant a token 
 
 The plugin holds no secret of ours: what it does rests on a key pair this site makes itself at Connect (see below), so the code can be read by anyone. Found a security problem? Report it privately under Security → Report a vulnerability, not in an issue.
 
-To try it locally: `demo/` holds WordPress + WooCommerce in Docker with this repo mounted as the plugin (see Development). A site built by hand can sign the same token with the key on the dashboard page Recognise signed-in customers.
+To try it locally: `demo/` holds WordPress + WooCommerce in Docker with this repo mounted as the plugin (see Development). A site built by hand can sign the same token with the key on the dashboard page Recognise signed-in customers: see [`vallonic/dotassist-identity-demo`](https://github.com/vallonic/dotassist-identity-demo).
 
 ## What it does
 
