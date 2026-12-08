@@ -1,0 +1,128 @@
+<?php
+/**
+ * The settings page under Settings, the link to it on the plugins screen, and a notice while
+ * the installation code is missing.
+ *
+ * @package Vallonic\Assistant
+ */
+
+namespace Vallonic\Assistant;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+final class Admin {
+
+	const PAGE = 'vallonic-assistant';
+
+	public function init() {
+		add_action( 'admin_menu', array( $this, 'menu' ) );
+		add_action( 'admin_notices', array( $this, 'missing_code_notice' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( VALLONIC_ASSISTANT_FILE ), array( $this, 'action_links' ) );
+	}
+
+	public function menu() {
+		add_options_page( Brand::NAME, Brand::NAME, 'manage_options', self::PAGE, array( $this, 'render' ) );
+	}
+
+	public static function page_url() {
+		return admin_url( 'options-general.php?page=' . self::PAGE );
+	}
+
+	public function action_links( $links ) {
+		array_unshift(
+			$links,
+			sprintf( '<a href="%s">%s</a>', esc_url( self::page_url() ), esc_html__( 'Settings', 'vallonic-assistant' ) )
+		);
+
+		return $links;
+	}
+
+	public function missing_code_notice() {
+		if ( ! current_user_can( 'manage_options' ) || Settings::property_id() !== '' ) {
+			return;
+		}
+
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+		if ( $screen && $screen->id === 'settings_page_' . self::PAGE ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-warning"><p>%s</p></div>',
+			wp_kses(
+				sprintf(
+					/* translators: %s: link to the settings page, named after the product. */
+					__( 'The Assistant is not on your site yet: add your installation code under %s.', 'vallonic-assistant' ),
+					sprintf( '<a href="%s">%s</a>', esc_url( self::page_url() ), esc_html( __( 'Settings', 'vallonic-assistant' ) . ' → ' . Brand::NAME ) )
+				),
+				array( 'a' => array( 'href' => array() ) )
+			)
+		);
+	}
+
+	public function render() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$settings   = Settings::get();
+		$has_secret = Settings::secret() !== '';
+		$option     = Settings::OPTION;
+		?>
+		<div class="wrap">
+			<h1><?php echo esc_html( Brand::NAME ); ?></h1>
+			<?php settings_errors( Settings::GROUP ); ?>
+			<form method="post" action="options.php">
+				<?php settings_fields( Settings::GROUP ); ?>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row">
+							<label for="vallonic-assistant-code"><?php esc_html_e( 'Installation code', 'vallonic-assistant' ); ?></label>
+						</th>
+						<td>
+							<input type="text" id="vallonic-assistant-code" class="regular-text code"
+								name="<?php echo esc_attr( $option ); ?>[property_id]"
+								value="<?php echo esc_attr( $settings['property_id'] ); ?>" autocomplete="off" />
+							<p class="description"><?php esc_html_e( 'Paste the installation code from the dashboard (Widget → Installation), or only the ID in it.', 'vallonic-assistant' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Widget', 'vallonic-assistant' ); ?></th>
+						<td>
+							<label>
+								<input type="checkbox" name="<?php echo esc_attr( $option ); ?>[enabled]" value="1" <?php checked( $settings['enabled'] ); ?> />
+								<?php esc_html_e( 'Show the Assistant on this site', 'vallonic-assistant' ); ?>
+							</label>
+						</td>
+					</tr>
+				</table>
+
+				<h2><?php esc_html_e( 'Recognise signed-in customers', 'vallonic-assistant' ); ?></h2>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row">
+							<label for="vallonic-assistant-secret"><?php esc_html_e( 'Key for signed-in customers', 'vallonic-assistant' ); ?></label>
+						</th>
+						<td>
+							<input type="password" id="vallonic-assistant-secret" class="regular-text code"
+								name="<?php echo esc_attr( Settings::SECRET_OPTION ); ?>" value="" autocomplete="new-password" />
+							<p class="description"><?php esc_html_e( 'With this key the Assistant recognises a signed-in customer and can look up that customer\'s orders. Leave empty to keep the current key.', 'vallonic-assistant' ); ?></p>
+							<?php if ( $has_secret ) : ?>
+								<p><?php esc_html_e( 'A key is set.', 'vallonic-assistant' ); ?></p>
+								<label>
+									<input type="checkbox" name="<?php echo esc_attr( Settings::SECRET_REMOVE_FIELD ); ?>" value="1" />
+									<?php esc_html_e( 'Remove the key', 'vallonic-assistant' ); ?>
+								</label>
+							<?php endif; ?>
+						</td>
+					</tr>
+				</table>
+				<?php submit_button(); ?>
+			</form>
+		</div>
+		<?php
+	}
+}

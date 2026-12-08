@@ -1,0 +1,5 @@
+# Left out of the zip that bin/build-zip.sh makes (git archive).
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/README.md export-ignore
+/bin export-ignore
