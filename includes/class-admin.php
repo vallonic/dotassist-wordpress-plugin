@@ -103,6 +103,7 @@ final class Admin {
 
 		$settings   = Settings::get();
 		$has_secret = Settings::secret() !== '';
+		$connected  = Settings::connection() !== null;
 		$option     = Settings::OPTION;
 		?>
 		<div class="wrap">
@@ -135,7 +136,27 @@ final class Admin {
 				</table>
 
 				<h2><?php esc_html_e( 'Recognise signed-in customers', 'vallonic-assistant' ); ?></h2>
+				<?php if ( $connected ) : ?>
+					<p><?php esc_html_e( 'On. Connect gave this site a key of its own, with which it tells the Assistant which customer is signed in.', 'vallonic-assistant' ); ?></p>
+				<?php endif; ?>
 				<table class="form-table" role="presentation">
+					<?php if ( class_exists( 'WooCommerce' ) ) : ?>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Orders', 'vallonic-assistant' ); ?></th>
+						<td>
+							<label>
+								<input type="checkbox" name="<?php echo esc_attr( $option ); ?>[orders]" value="1" <?php checked( $settings['orders'] ); ?> />
+								<input type="hidden" name="<?php echo esc_attr( $option ); ?>[orders_shown]" value="1" />
+								<?php esc_html_e( 'Let the Assistant look up the status of an order', 'vallonic-assistant' ); ?>
+							</label>
+							<p class="description"><?php esc_html_e( 'Only one order at a time, with its order number and the postcode or e-mail address it was placed with, or the signed-in customer\'s own orders. The Assistant gets the status, dates, items and track and trace, never names, addresses or phone numbers.', 'vallonic-assistant' ); ?></p>
+							<?php if ( ! $connected ) : ?>
+								<p class="description"><?php esc_html_e( 'Needs Connect.', 'vallonic-assistant' ); ?></p>
+							<?php endif; ?>
+						</td>
+					</tr>
+					<?php endif; ?>
+					<?php if ( ! $connected ) : ?>
 					<tr>
 						<th scope="row">
 							<label for="vallonic-assistant-secret"><?php esc_html_e( 'Key for signed-in customers', 'vallonic-assistant' ); ?></label>
@@ -143,7 +164,7 @@ final class Admin {
 						<td>
 							<input type="password" id="vallonic-assistant-secret" class="regular-text code"
 								name="<?php echo esc_attr( Settings::SECRET_OPTION ); ?>" value="" autocomplete="new-password" />
-							<p class="description"><?php esc_html_e( 'With this key the Assistant recognises a signed-in customer and can look up that customer\'s orders. Leave empty to keep the current key.', 'vallonic-assistant' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Not needed with Connect. Only if this site cannot connect: the key from the dashboard (Widget → Installation → Recognise signed-in customers). Leave empty to keep the current key.', 'vallonic-assistant' ); ?></p>
 							<?php if ( $has_secret ) : ?>
 								<p><?php esc_html_e( 'A key is set.', 'vallonic-assistant' ); ?></p>
 								<label>
@@ -153,6 +174,7 @@ final class Admin {
 							<?php endif; ?>
 						</td>
 					</tr>
+					<?php endif; ?>
 				</table>
 				<?php submit_button(); ?>
 			</form>

@@ -11,11 +11,16 @@
  * - The widget asks the route when the Assistant needs to know who it is talking to. The
  *   route answers only with the site's own login cookie plus that nonce (WordPress' REST
  *   cookie authentication), so another site cannot fetch a token on the customer's behalf.
- * - The answer is a JWT (HS256) signed with the key from the settings, valid for 10 minutes.
+ * - The answer is a JWT valid for 10 minutes. After Connect it is EdDSA, signed with this site's
+ *   own Ed25519 key, whose public half the app got at Connect: the app cannot make one itself.
+ *   With a key pasted from the dashboard instead, it is HS256 with that key.
  *
  * The app looks orders up by `sub`, the WordPress user id, which WooCommerce uses as the
  * customer id. `email` is the account's address as the customer set it; WooCommerce lets a
  * customer change it without confirming, so it is a hint, not proof of the mailbox.
+ *
+ * The widget asks again for later messages; the app hands that token to this site's order route
+ * (Orders) as the customer's own proof when they ask for their orders.
  *
  * Without a key and a property id the route answers 404 and the page carries nothing.
  *
@@ -50,7 +55,7 @@ final class Identity {
 	}
 
 	public static function enabled() {
-		return Settings::property_id() !== '' && Settings::secret() !== '';
+		return Settings::property_id() !== '' && ( Settings::connection() !== null || Settings::secret() !== '' );
 	}
 
 	/**
@@ -117,6 +122,12 @@ final class Identity {
 			'exp'      => (int) $now + self::TTL,
 			'jti'      => wp_generate_uuid4(),
 		);
+
+		$connection = Settings::connection();
+
+		if ( $connection !== null ) {
+			return Jwt::encode_eddsa( $claims, Settings::signing_key(), $connection['site_id'] );
+		}
 
 		return Jwt::encode( $claims, Settings::secret() );
 	}

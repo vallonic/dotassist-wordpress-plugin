@@ -29,6 +29,7 @@ final class Plugin {
 		( new Settings() )->init();
 		( new Widget() )->init();
 		( new Identity() )->init();
+		( new Orders() )->init();
 
 		if ( is_admin() ) {
 			( new Admin() )->init();

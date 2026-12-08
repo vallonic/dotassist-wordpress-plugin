@@ -1,7 +1,8 @@
 <?php
 /**
- * What the site owner sets: which property the widget belongs to, whether it shows, and the
- * key that signs who a signed-in customer is.
+ * What the site owner sets: which property the widget belongs to, whether it shows, whether the
+ * Assistant may look up orders, and a key pasted from the dashboard for a site that cannot
+ * Connect. What Connect stores (this site's own key pair, the app's public key) is not a field.
  *
  * Registered on init, not only in the admin, so a value written by WP-CLI or another plugin
  * passes the same checks as one saved on the settings page.
@@ -22,8 +23,20 @@ final class Settings {
 	/** Property id and on/off, together. */
 	const OPTION = 'vallonic_assistant_settings';
 
-	/** The signing key, apart and never autoloaded: it is read only when a token is made. */
+	/** A key pasted from the dashboard, apart and never autoloaded: read only when a token is made. */
 	const SECRET_OPTION = 'vallonic_assistant_identity_secret';
+
+	/**
+	 * What Connect got from the app: the connection's id and the app's public key, which checks
+	 * what the app asks this site. Nothing secret.
+	 */
+	const CONNECTION_OPTION = 'vallonic_assistant_connection';
+
+	/**
+	 * This site's own Ed25519 secret key from Connect, never autoloaded and never sent anywhere:
+	 * it signs who a signed-in customer is. The app holds only its public half.
+	 */
+	const SIGNING_KEY_OPTION = 'vallonic_assistant_signing_key';
 
 	/** The form field that clears the key; an empty key field keeps it. */
 	const SECRET_REMOVE_FIELD = 'vallonic_assistant_identity_secret_remove';
@@ -44,7 +57,7 @@ final class Settings {
 	 * the key is saved: the settings page, WP-CLI, another plugin.
 	 */
 	public function keep_secret_out_of_autoload( $autoload, $option ) {
-		return $option === self::SECRET_OPTION ? false : $autoload;
+		return in_array( $option, array( self::SECRET_OPTION, self::SIGNING_KEY_OPTION ), true ) ? false : $autoload;
 	}
 
 	public function register() {
@@ -75,11 +88,12 @@ final class Settings {
 		return array(
 			'property_id' => '',
 			'enabled'     => true,
+			'orders'      => true,
 		);
 	}
 
 	/**
-	 * @return array{property_id: string, enabled: bool}
+	 * @return array{property_id: string, enabled: bool, orders: bool}
 	 */
 	public static function get() {
 		$stored = get_option( self::OPTION, array() );
@@ -93,6 +107,39 @@ final class Settings {
 
 	public static function secret() {
 		return (string) get_option( self::SECRET_OPTION, '' );
+	}
+
+	/**
+	 * The connection from Connect, or null when the site has not connected (or connected
+	 * before the plugin had key pairs).
+	 *
+	 * @return array{site_id: string, app_public_key: string}|null
+	 */
+	public static function connection() {
+		$stored = get_option( self::CONNECTION_OPTION, array() );
+
+		if ( ! is_array( $stored ) || empty( $stored['site_id'] ) || empty( $stored['app_public_key'] ) || self::signing_key() === '' ) {
+			return null;
+		}
+
+		return array(
+			'site_id'        => (string) $stored['site_id'],
+			'app_public_key' => (string) $stored['app_public_key'],
+		);
+	}
+
+	/**
+	 * This site's own secret key, raw (64 bytes), or '' without one.
+	 */
+	public static function signing_key() {
+		$key = Jwt::unbase64url( (string) get_option( self::SIGNING_KEY_OPTION, '' ) );
+
+		return is_string( $key ) && strlen( $key ) === 64 ? $key : '';
+	}
+
+	/** Whether the owner lets the Assistant look up orders, and the site can be asked. */
+	public static function orders_enabled() {
+		return ! empty( self::get()['orders'] ) && self::connection() !== null && class_exists( 'WooCommerce' );
 	}
 
 	/**
@@ -117,6 +164,9 @@ final class Settings {
 		return array(
 			'property_id' => $id,
 			'enabled'     => ! empty( $input['enabled'] ),
+			// Only from the form when it showed the box (WooCommerce active): saving the page
+			// without it keeps the choice.
+			'orders'      => empty( $input['orders_shown'] ) && ! isset( $input['orders'] ) ? (bool) $current['orders'] : ! empty( $input['orders'] ),
 		);
 	}
 
