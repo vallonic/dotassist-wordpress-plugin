@@ -1,13 +1,15 @@
 # VERAssist for WordPress
 
-WordPress plugin that puts the Assistant on a site, gives the Assistant a token this site signs that says who a signed-in customer is, and with WooCommerce answers the Assistant's questions about one order. Private for now.
+WordPress plugin that puts the Assistant on a site, gives the Assistant a token this site signs that says who a signed-in customer is, and with WooCommerce answers the Assistant's questions about one order.
 
-To try it locally: `demo/` holds WordPress + WooCommerce in Docker with this repo mounted as the plugin (see Development). How a site built by hand signs the same token: `vallonic/dotassist-identity-demo`.
+The plugin holds no secret of ours: what it does rests on a key pair this site makes itself at Connect (see below), so the code can be read by anyone. Found a security problem? Report it privately under Security → Report a vulnerability, not in an issue.
+
+To try it locally: `demo/` holds WordPress + WooCommerce in Docker with this repo mounted as the plugin (see Development). A site built by hand can sign the same token with the key on the dashboard page Recognise signed-in customers.
 
 ## What it does
 
-- **Widget.** Loads `{app}/widget/{property}/native.js` async on every front-end page, with `window.verassistConfig` set first, like the installation code in the dashboard (`App\Support\WidgetEmbed`).
-- **Connect.** Settings → VERAssist → Connect sends the admin to `{app}/app/connect-wordpress?site&return&state` (`ConnectWordPress` in the app). There they pick a property: only one they manage members of, with one of its domains equal to the site's host. They come back with a one-time code (5 minutes). This server makes an Ed25519 key pair and trades the code at `POST {api}/api/wordpress/connect/exchange` (`code`, `site`, `public_key`, `platform`) for `{ property_id, site_id, app_public_key }`. Nothing secret travels: the site keeps its secret key (option `vallonic_assistant_signing_key`, never autoloaded), the app keeps its own. The state is per admin and used once. Connecting again makes new keys on both sides. Pasting the installation code (or only the ID) still works.
+- **Widget.** Loads `{app}/widget/{property}/native.js` async on every front-end page, with `window.verassistConfig` set first, like the installation code in the dashboard.
+- **Connect.** Settings → VERAssist → Connect sends the admin to `{app}/app/connect-wordpress?site&return&state`. There they pick a property: only one they manage members of, with one of its domains equal to the site's host. They come back with a one-time code (5 minutes). This server makes an Ed25519 key pair and trades the code at `POST {api}/api/wordpress/connect/exchange` (`code`, `site`, `public_key`, `platform`) for `{ property_id, site_id, app_public_key }`. Nothing secret travels: the site keeps its secret key (option `vallonic_assistant_signing_key`, never autoloaded), the app keeps its own. The state is per admin and used once. Connecting again makes new keys on both sides. Pasting the installation code (or only the ID) still works.
 - **Orders.** `POST {site}/?rest_route=/vallonic-assistant/v1/orders` (`includes/class-orders.php`) answers the app about one order, instead of WooCommerce's REST API, whose read key reads every order with every customer's details. See [Orders](#orders).
 - **Signed-in customers.** With a key set, a page for a signed-in visitor gets `verassistConfig.identity.getToken()`, the same function every site gives the widget. Here it calls `GET {url}` with the header `X-WP-Nonce: {nonce}` (both also in `verassistConfig.identity`). The site's login cookie goes along because the call stays on the site's own domain. The route answers `{ token, expires_in }`, and `getToken()` resolves to the token, or to `null`.
 
