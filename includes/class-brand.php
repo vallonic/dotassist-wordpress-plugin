@@ -44,4 +44,17 @@ final class Brand {
 
 		return untrailingslashit( esc_url_raw( $url ) );
 	}
+
+	/**
+	 * Where this server itself talks to the app (Connect's code exchange): the app, unless
+	 * VALLONIC_ASSISTANT_API_URL says otherwise. That constant may be plain http, for a local
+	 * app reached over a Docker network; it is a developer's setting, never one on the page.
+	 */
+	public static function api_url() {
+		if ( defined( 'VALLONIC_ASSISTANT_API_URL' ) && VALLONIC_ASSISTANT_API_URL ) {
+			return untrailingslashit( esc_url_raw( (string) VALLONIC_ASSISTANT_API_URL ) );
+		}
+
+		return self::app_url();
+	}
 }

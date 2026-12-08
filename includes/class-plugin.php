@@ -32,6 +32,7 @@ final class Plugin {
 
 		if ( is_admin() ) {
 			( new Admin() )->init();
+			( new Connect() )->init();
 		}
 	}
 

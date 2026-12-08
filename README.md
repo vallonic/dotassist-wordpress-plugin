@@ -6,7 +6,9 @@ To try it locally: `demo/` holds WordPress + WooCommerce in Docker with this rep
 
 ## What it does
 
-- **Widget.** Loads `{app}/widget/{property}/native.js` async on every front-end page, with `window.verassistConfig` set first, like the installation code in the dashboard (`App\Support\WidgetEmbed`). The owner pastes that code, or just the property ID, under Settings → VERAssist.
+- **Widget.** Loads `{app}/widget/{property}/native.js` async on every front-end page, with `window.verassistConfig` set first, like the installation code in the dashboard (`App\Support\WidgetEmbed`).
+- **Connect.** Settings → VERAssist → Connect sends the admin to `{app}/app/connect-wordpress?site&return&state` (`ConnectWordPress` in the app). There they pick a property: only one they manage members of, with one of its domains equal to the site's host. They come back with a one-time code (5 minutes). This server trades it at `POST {api}/api/wordpress/connect/exchange` (`code`, `site`) for `{ property_id, identity_secret }`, so the key never passes through the browser. The state is per admin and used once. Pasting the installation code (or only the ID) still works.
+- **Orders.** The plugin reads no orders. The app looks them up through its WooCommerce link (phase 3 of the plan), by the `sub` of the token this plugin signs: only that customer's own orders, never a list.
 - **Signed-in customers.** With a key set, a page for a signed-in visitor gets `verassistConfig.identity.getToken()`, the same function every site gives the widget. Here it calls `GET {url}` with the header `X-WP-Nonce: {nonce}` (both also in `verassistConfig.identity`). The site's login cookie goes along because the call stays on the site's own domain. The route answers `{ token, expires_in }`, and `getToken()` resolves to the token, or to `null`.
 
 The page itself holds nothing personal, only the route and a nonce. A caching plugin that wrongly caches a signed-in page therefore cannot hand one customer's token to the next.
@@ -42,4 +44,5 @@ The name appears only in `includes/class-brand.php`, the header of `plugin.php` 
 - Dutch translations are in `languages/vallonic-assistant-nl_NL.l10n.php`. Copy follows the app's rules: always "de Assistent" / "the Assistant", never a pronoun after it.
 - `bin/build-zip.sh` makes `build/vallonic-assistant.zip` from the last commit.
 - `demo/`: `demo/bin/setup.sh` starts WordPress (Dutch) + WooCommerce on http://localhost:8088 with this repo as the plugin, three products and a customer (`admin`/`admin`, `klant`/`klant`). Set `PROPERTY_ID` in `demo/.env` and run it again. `demo/bin/token.sh` prints a token for the customer, `demo/bin/wp` runs WP-CLI. `docker compose -f demo/docker-compose.yml down -v` removes it. Not in the zip.
-- Point the plugin at a local app with `define( 'VALLONIC_ASSISTANT_APP_URL', 'https://localhost' );` in `wp-config.php`. Only https is accepted.
+- Connect against a local dotassist: in `demo/.env` uncomment `COMPOSE_FILE` and `ASSISTANT_API_URL`. WordPress then joins the `dotassist_sail` network and trades the code at `http://laravel.test`, while the browser uses `https://localhost`. Locally the app offers any property you manage to a site on `localhost`.
+- Point the plugin at a local app with `define( 'VALLONIC_ASSISTANT_APP_URL', 'https://localhost' );` in `wp-config.php`. Only https is accepted. `VALLONIC_ASSISTANT_API_URL` sets where this server calls the app (Connect) and may be http.

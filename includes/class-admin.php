@@ -63,6 +63,39 @@ final class Admin {
 		);
 	}
 
+	/**
+	 * Connect, above the fields it fills in, with the outcome of the last attempt.
+	 */
+	private function render_connect( $connected ) {
+		$notice = Connect::pull_notice();
+
+		if ( $notice !== '' ) {
+			printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( $notice ) );
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks a message.
+		if ( isset( $_GET['vallonic_assistant_connect'] ) && $_GET['vallonic_assistant_connect'] === 'connected' ) {
+			printf( '<div class="notice notice-success"><p>%s</p></div>', esc_html__( 'Connected. The Assistant now shows on your site.', 'vallonic-assistant' ) );
+		}
+		?>
+		<p>
+			<?php
+			echo esc_html(
+				$connected
+					? __( 'This site is connected. Connect again to choose another property.', 'vallonic-assistant' )
+					/* translators: %s: the product's name. */
+					: sprintf( __( 'Connect this site to your %s dashboard: you choose the property there, and the rest is filled in here.', 'vallonic-assistant' ), Brand::NAME )
+			);
+			?>
+		</p>
+		<p>
+			<a class="button <?php echo $connected ? '' : 'button-primary'; ?>" href="<?php echo esc_url( Connect::start_url() ); ?>">
+				<?php echo esc_html( $connected ? __( 'Connect again', 'vallonic-assistant' ) : __( 'Connect', 'vallonic-assistant' ) ); ?>
+			</a>
+		</p>
+		<?php
+	}
+
 	public function render() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -75,6 +108,7 @@ final class Admin {
 		<div class="wrap">
 			<h1><?php echo esc_html( Brand::NAME ); ?></h1>
 			<?php settings_errors( Settings::GROUP ); ?>
+			<?php $this->render_connect( $settings['property_id'] !== '' ); ?>
 			<form method="post" action="options.php">
 				<?php settings_fields( Settings::GROUP ); ?>
 				<table class="form-table" role="presentation">
@@ -86,7 +120,7 @@ final class Admin {
 							<input type="text" id="vallonic-assistant-code" class="regular-text code"
 								name="<?php echo esc_attr( $option ); ?>[property_id]"
 								value="<?php echo esc_attr( $settings['property_id'] ); ?>" autocomplete="off" />
-							<p class="description"><?php esc_html_e( 'Paste the installation code from the dashboard (Widget → Installation), or only the ID in it.', 'vallonic-assistant' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Filled in by Connect. Or paste the installation code from the dashboard (Widget → Installation), or only the ID in it.', 'vallonic-assistant' ); ?></p>
 						</td>
 					</tr>
 					<tr>

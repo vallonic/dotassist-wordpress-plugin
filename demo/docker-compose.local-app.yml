@@ -1,0 +1,13 @@
+# With a local dotassist running (its Docker network dotassist_sail), lets WordPress reach the
+# app server to server, for Connect's code exchange: the browser goes to https://localhost,
+# this server to http://laravel.test. Turned on by COMPOSE_FILE in .env (see .env.example).
+services:
+  wordpress:
+    networks: [default, dotassist]
+  cli:
+    networks: [default, dotassist]
+
+networks:
+  dotassist:
+    external: true
+    name: dotassist_sail
