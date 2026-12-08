@@ -35,13 +35,6 @@ final class Plugin {
 		}
 	}
 
-	/**
-	 * The key is added before it is first saved, so it is never autoloaded on every page.
-	 */
-	public static function activate() {
-		add_option( Settings::SECRET_OPTION, '', '', false );
-	}
-
 	public static function load_translations() {
 		load_plugin_textdomain( self::TEXT_DOMAIN, false, dirname( plugin_basename( VALLONIC_ASSISTANT_FILE ) ) . '/languages' );
 	}

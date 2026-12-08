@@ -35,6 +35,16 @@ final class Settings {
 
 	public function init() {
 		add_action( 'init', array( $this, 'register' ) );
+		add_filter( 'wp_default_autoload_value', array( $this, 'keep_secret_out_of_autoload' ), 10, 2 );
+	}
+
+	/**
+	 * WordPress 6.6+ decides autoload anew on every update_option without an explicit flag,
+	 * which put the key back on 'auto' after it was added as 'off'. This holds for every way
+	 * the key is saved: the settings page, WP-CLI, another plugin.
+	 */
+	public function keep_secret_out_of_autoload( $autoload, $option ) {
+		return $option === self::SECRET_OPTION ? false : $autoload;
 	}
 
 	public function register() {
